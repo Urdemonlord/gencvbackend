@@ -23,6 +23,9 @@ pids
 *.seed
 *.pid.lock
 
+# Test build output
+.test-build/
+
 # Coverage directory used by tools like istanbul
 coverage
 *.lcov
