@@ -14,7 +14,7 @@
     "build:turbo": "turbo run build",
     "vercel-build": "npm run build --workspace=@gencv/web",
     "setup": "node setup.js",
-    "test": "tsc -p tsconfig.test.json && node --test .test-build/tests/*.test.js",
+    "test": "node -e \"require('node:fs').rmSync('.test-build', { recursive: true, force: true })\" && tsc -p tsconfig.test.json && node --test \".test-build/tests/**/*.test.js\"",
     "test:backend": "node test-backend.js",
     "test:api": "node test-api.js",
     "test:full": "npm run test:backend && npm run test:api"

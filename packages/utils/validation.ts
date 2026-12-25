@@ -16,8 +16,10 @@ export function validatePhone(phone: string): boolean {
 // URL validation
 export function validateUrl(url: string): boolean {
   try {
-    new URL(url);
-    return true;
+    // Hanya http dan https yang boleh tampil sebagai tautan CV.
+    // Skema lain seperti javascript:, data:, dan ftp: ditolak.
+    const parsed = new URL(url);
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
   } catch {
     return false;
   }
