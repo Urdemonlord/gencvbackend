@@ -89,6 +89,29 @@ describe('validateUrl', () => {
     assert.equal(validateUrl('http://example.com/path?q=1'), true);
   });
 
+  test('menolak skema berbahaya dan bukan web', () => {
+    assert.equal(validateUrl('javascript:alert(1)'), false);
+    assert.equal(validateUrl('JaVaScRiPt:alert(1)'), false);
+    assert.equal(validateUrl('  javascript:alert(1)'), false);
+    assert.equal(validateUrl('data:text/html,<script>alert(1)</script>'), false);
+    assert.equal(validateUrl('ftp://example.com/file'), false);
+    assert.equal(validateUrl('file:///etc/passwd'), false);
+    assert.equal(validateUrl('vbscript:msgbox(1)'), false);
+    assert.equal(validateUrl('blob:https://example.com/id'), false);
+  });
+
+  test('skema berbahaya di field tautan personalInfo dilaporkan', () => {
+    const errors = validatePersonalInfo({
+      ...validPersonalInfo,
+      linkedinUrl: 'javascript:alert(1)',
+      websiteUrl: 'data:text/html,halo',
+    });
+    assert.deepEqual(
+      errors.map((e) => e.field).sort(),
+      ['linkedinUrl', 'websiteUrl'],
+    );
+  });
+
   test('menolak domain tanpa skema dan teks acak', () => {
     assert.equal(validateUrl('github.com/arya'), false);
     assert.equal(validateUrl('bukan url'), false);

@@ -181,3 +181,97 @@ describe('generateHTML template', () => {
     assert.ok(html.includes('linear-gradient(135deg, #667eea 0%, #764ba2 100%)'));
   });
 });
+
+describe('generateHTML escape teks user', () => {
+  // Setiap field diisi markup unik, supaya titik interpolasi yang lupa
+  // escape ketahuan dari fieldnya, bukan cuma dari satu contoh.
+  const payload = (field: string) => `<b>${field}</b> & "kutip" 'tunggal'`;
+  const escaped = (field: string) =>
+    `&lt;b&gt;${field}&lt;/b&gt; &amp; &quot;kutip&quot; &#39;tunggal&#39;`;
+
+  test('semua field teks user di-escape di semua titik interpolasi', async () => {
+    const html = await generateHTML({
+      personalInfo: {
+        fullName: payload('nama'),
+        email: payload('email'),
+        phone: payload('telepon'),
+        location: payload('lokasi'),
+      },
+      professionalSummary: payload('ringkasan'),
+      experience: [
+        {
+          id: 'e1',
+          company: payload('perusahaan'),
+          position: payload('posisi'),
+          startDate: payload('mulai-kerja'),
+          endDate: payload('selesai-kerja'),
+          location: payload('lokasi-kerja'),
+          description: payload('deskripsi-kerja'),
+          achievements: [payload('pencapaian')],
+          isCurrent: false,
+        },
+      ],
+      education: [
+        {
+          id: 'd1',
+          institution: payload('institusi'),
+          degree: payload('gelar'),
+          fieldOfStudy: payload('jurusan'),
+          startDate: payload('mulai-kuliah'),
+          endDate: payload('selesai-kuliah'),
+          gpa: payload('ipk'),
+          description: payload('deskripsi-kuliah'),
+        } as any,
+      ],
+      skills: [
+        { id: 's1', name: payload('skill'), level: payload('level') as any, category: payload('kategori') as any },
+      ],
+      projects: [
+        {
+          id: 'p1',
+          name: payload('proyek'),
+          description: payload('deskripsi-proyek'),
+          technologies: [payload('teknologi')],
+          startDate: payload('mulai-proyek'),
+          endDate: payload('selesai-proyek'),
+        },
+      ],
+      languages: [{ id: 'l1', name: payload('bahasa'), proficiency: payload('kemahiran') as any }],
+      certifications: [
+        { id: 'c1', name: payload('sertifikat'), issuer: payload('penerbit'), date: payload('tanggal-sertifikat') },
+      ],
+    });
+
+    for (const field of [
+      'nama', 'email', 'telepon', 'lokasi', 'ringkasan',
+      'perusahaan', 'posisi', 'mulai-kerja', 'selesai-kerja', 'lokasi-kerja',
+      'deskripsi-kerja', 'pencapaian',
+      'institusi', 'gelar', 'jurusan', 'mulai-kuliah', 'selesai-kuliah', 'ipk', 'deskripsi-kuliah',
+      'skill', 'level', 'kategori',
+      'proyek', 'deskripsi-proyek', 'teknologi', 'mulai-proyek', 'selesai-proyek',
+      'bahasa', 'kemahiran',
+      'sertifikat', 'penerbit', 'tanggal-sertifikat',
+    ]) {
+      assert.ok(html.includes(escaped(field)), `field ${field} tidak ter-escape`);
+      assert.ok(!html.includes(payload(field)), `field ${field} lolos mentah`);
+    }
+    // Nama juga masuk judul dokumen, titik interpolasi terpisah dari header.
+    assert.ok(html.includes(`<title>CV - ${escaped('nama')}</title>`));
+  });
+
+  test('script dan atribut event dari user tidak jadi markup hidup', async () => {
+    const html = await generateHTML({
+      personalInfo: {
+        fullName: '<script>alert(1)</script>',
+        email: 'a@example.com',
+        phone: '',
+        location: '"><img src=x onerror=alert(1)>',
+      },
+      professionalSummary: '</p><script>alert(2)</script>',
+    });
+    assert.ok(!html.includes('<script>alert'));
+    assert.ok(!html.includes('<img src=x'));
+    assert.ok(html.includes('&lt;script&gt;alert(1)&lt;/script&gt;'));
+    assert.ok(html.includes('&quot;&gt;&lt;img src=x onerror=alert(1)&gt;'));
+  });
+});

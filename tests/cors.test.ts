@@ -59,6 +59,58 @@ describe('getCorsHeaders', () => {
     assert.equal(foreign['Access-Control-Allow-Origin'], 'https://frontend.example.com');
   });
 
+  test('origin lookalike jahat tidak dipantulkan', () => {
+    process.env.ALLOWED_ORIGINS = 'https://a.example.com';
+    for (const jahat of [
+      'https://a.example.com.evil.com',
+      'https://evil-a.example.com',
+      'https://sub.a.example.com',
+      'https://a.example.com@evil.com',
+      'http://a.example.com',
+      'https://a.example.com:8443',
+      'https://a.example.com.',
+    ]) {
+      const headers = getCorsHeaders(requestWithOrigin(jahat));
+      assert.equal(headers['Access-Control-Allow-Origin'], 'https://a.example.com', jahat);
+      assert.notEqual(headers['Access-Control-Allow-Origin'], jahat, jahat);
+    }
+  });
+
+  test('ALLOWED_ORIGINS menang atas FRONTEND_URL', () => {
+    process.env.ALLOWED_ORIGINS = 'https://a.example.com';
+    process.env.FRONTEND_URL = 'https://frontend.example.com';
+    const dariAllowed = getCorsHeaders(requestWithOrigin('https://a.example.com'));
+    assert.equal(dariAllowed['Access-Control-Allow-Origin'], 'https://a.example.com');
+    // Origin dari FRONTEND_URL tidak ikut diizinkan saat ALLOWED_ORIGINS terisi.
+    const dariFrontend = getCorsHeaders(requestWithOrigin('https://frontend.example.com'));
+    assert.equal(dariFrontend['Access-Control-Allow-Origin'], 'https://a.example.com');
+  });
+
+  test('Vary Origin selalu ada supaya cache tidak mencampur origin', () => {
+    assert.equal(getCorsHeaders(requestWithOrigin())['Vary'], 'Origin');
+    assert.equal(getCorsHeaders(requestWithOrigin('https://a.example.com'))['Vary'], 'Origin');
+    process.env.ALLOWED_ORIGINS = 'https://a.example.com';
+    assert.equal(getCorsHeaders(requestWithOrigin('https://jahat.example.com'))['Vary'], 'Origin');
+  });
+
+  test('credentials tidak pernah diizinkan', () => {
+    // Tanpa header ini browser tidak mengekspos respons ke permintaan
+    // ber-credentials, termasuk saat origin dipantulkan tanpa konfigurasi.
+    assert.equal(
+      getCorsHeaders(requestWithOrigin('https://frontend.example.com'))['Access-Control-Allow-Credentials'],
+      undefined,
+    );
+    process.env.ALLOWED_ORIGINS = 'https://a.example.com';
+    assert.equal(
+      getCorsHeaders(requestWithOrigin('https://a.example.com'))['Access-Control-Allow-Credentials'],
+      undefined,
+    );
+    assert.equal(
+      getCorsHeaders(requestWithOrigin())['Access-Control-Allow-Credentials'],
+      undefined,
+    );
+  });
+
   test('metode dan header yang diizinkan tetap', () => {
     const headers = getCorsHeaders(requestWithOrigin('https://a.example.com'));
     assert.equal(headers['Access-Control-Allow-Methods'], 'GET, POST, PUT, DELETE, OPTIONS');

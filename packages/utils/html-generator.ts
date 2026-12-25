@@ -1,5 +1,16 @@
 import { CVData, CVTemplate } from '@gencv/types';
 
+// Escape teks dari user sebelum masuk HTML, supaya markup di data CV
+// tampil sebagai teks biasa dan tidak jadi elemen atau script.
+function escapeHtml(value: unknown): string {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 // HTML template generator for PDF conversion
 export async function generateHTML(cvData: CVData, template: CVTemplate = 'modern'): Promise<string> {
   const styles = generateStyles(template);
@@ -11,7 +22,7 @@ export async function generateHTML(cvData: CVData, template: CVTemplate = 'moder
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>CV - ${cvData.personalInfo?.fullName || 'Resume'}</title>
+    <title>CV - ${escapeHtml(cvData.personalInfo?.fullName || 'Resume')}</title>
     <style>
         ${styles}
     </style>
@@ -338,11 +349,11 @@ function generateContent(cvData: CVData, template: CVTemplate): string {
   if (personalInfo) {
     content += `
       <header class="header">
-        <h1 class="name">${personalInfo.fullName}</h1>
+        <h1 class="name">${escapeHtml(personalInfo.fullName)}</h1>
         <div class="contact-info">
-          ${personalInfo.email ? `<span class="contact-item">✉ ${personalInfo.email}</span>` : ''}
-          ${personalInfo.phone ? `<span class="contact-item">📞 ${personalInfo.phone}</span>` : ''}
-          ${personalInfo.location ? `<span class="contact-item">📍 ${personalInfo.location}</span>` : ''}
+          ${personalInfo.email ? `<span class="contact-item">✉ ${escapeHtml(personalInfo.email)}</span>` : ''}
+          ${personalInfo.phone ? `<span class="contact-item">📞 ${escapeHtml(personalInfo.phone)}</span>` : ''}
+          ${personalInfo.location ? `<span class="contact-item">📍 ${escapeHtml(personalInfo.location)}</span>` : ''}
           ${personalInfo.linkedinUrl ? `<span class="contact-item">🔗 LinkedIn</span>` : ''}
           ${personalInfo.githubUrl ? `<span class="contact-item">🐙 GitHub</span>` : ''}
           ${personalInfo.websiteUrl ? `<span class="contact-item">🌐 Website</span>` : ''}
@@ -356,7 +367,7 @@ function generateContent(cvData: CVData, template: CVTemplate): string {
     content += `
       <section class="section">
         <h2 class="section-title">Professional Summary</h2>
-        <p class="summary">${professionalSummary}</p>
+        <p class="summary">${escapeHtml(professionalSummary)}</p>
       </section>
     `;
   }
@@ -370,17 +381,17 @@ function generateContent(cvData: CVData, template: CVTemplate): string {
           <div class="experience-item">
             <div class="item-header">
               <div>
-                <div class="item-title">${exp.position}</div>
-                <div class="item-subtitle">${exp.company} • ${exp.location}</div>
+                <div class="item-title">${escapeHtml(exp.position)}</div>
+                <div class="item-subtitle">${escapeHtml(exp.company)} • ${escapeHtml(exp.location)}</div>
               </div>
               <div class="item-date">
-                ${exp.startDate} - ${exp.isCurrent ? 'Present' : exp.endDate}
+                ${escapeHtml(exp.startDate)} - ${exp.isCurrent ? 'Present' : escapeHtml(exp.endDate)}
               </div>
             </div>
-            <div class="item-description">${exp.description}</div>
+            <div class="item-description">${escapeHtml(exp.description)}</div>
             ${exp.achievements && exp.achievements.length > 0 ? `
               <ul class="achievements">
-                ${exp.achievements.map(achievement => `<li>${achievement}</li>`).join('')}
+                ${exp.achievements.map(achievement => `<li>${escapeHtml(achievement)}</li>`).join('')}
               </ul>
             ` : ''}
           </div>
@@ -398,13 +409,13 @@ function generateContent(cvData: CVData, template: CVTemplate): string {
           <div class="education-item">
             <div class="item-header">
               <div>
-                <div class="item-title">${edu.degree} in ${edu.fieldOfStudy}</div>
-                <div class="item-subtitle">${edu.institution}</div>
+                <div class="item-title">${escapeHtml(edu.degree)} in ${escapeHtml(edu.fieldOfStudy)}</div>
+                <div class="item-subtitle">${escapeHtml(edu.institution)}</div>
               </div>
-              <div class="item-date">${edu.startDate} - ${edu.endDate}</div>
+              <div class="item-date">${escapeHtml(edu.startDate)} - ${escapeHtml(edu.endDate)}</div>
             </div>
-            ${edu.gpa ? `<div class="item-description">GPA: ${edu.gpa}</div>` : ''}
-            ${edu.description ? `<div class="item-description">${edu.description}</div>` : ''}
+            ${edu.gpa ? `<div class="item-description">GPA: ${escapeHtml(edu.gpa)}</div>` : ''}
+            ${edu.description ? `<div class="item-description">${escapeHtml(edu.description)}</div>` : ''}
           </div>
         `).join('')}
       </section>
@@ -427,11 +438,11 @@ function generateContent(cvData: CVData, template: CVTemplate): string {
         <div class="skills-grid">
           ${Object.entries(skillsByCategory).map(([category, categorySkills]) => `
             <div class="skill-category">
-              <div class="skill-category-title">${category}</div>
+              <div class="skill-category-title">${escapeHtml(category)}</div>
               ${categorySkills.map(skill => `
                 <div class="skill-item">
-                  <span class="skill-name">${skill.name}</span>
-                  <span class="skill-level">${skill.level}</span>
+                  <span class="skill-name">${escapeHtml(skill.name)}</span>
+                  <span class="skill-level">${escapeHtml(skill.level)}</span>
                 </div>
               `).join('')}
             </div>
@@ -449,15 +460,15 @@ function generateContent(cvData: CVData, template: CVTemplate): string {
         ${projects.map(project => `
           <div class="project-item">
             <div class="item-header">
-              <div class="item-title">${project.name}</div>
+              <div class="item-title">${escapeHtml(project.name)}</div>
               ${project.startDate && project.endDate ? `
-                <div class="item-date">${project.startDate} - ${project.endDate}</div>
+                <div class="item-date">${escapeHtml(project.startDate)} - ${escapeHtml(project.endDate)}</div>
               ` : ''}
             </div>
-            <div class="item-description">${project.description}</div>
+            <div class="item-description">${escapeHtml(project.description)}</div>
             ${project.technologies && project.technologies.length > 0 ? `
               <div class="technologies">
-                ${project.technologies.map(tech => `<span class="tech-tag">${tech}</span>`).join('')}
+                ${project.technologies.map(tech => `<span class="tech-tag">${escapeHtml(tech)}</span>`).join('')}
               </div>
             ` : ''}
           </div>
@@ -474,8 +485,8 @@ function generateContent(cvData: CVData, template: CVTemplate): string {
         <div class="skills-grid">
           ${languages.map(lang => `
             <div class="skill-item">
-              <span class="skill-name">${lang.name}</span>
-              <span class="skill-level">${lang.proficiency}</span>
+              <span class="skill-name">${escapeHtml(lang.name)}</span>
+              <span class="skill-level">${escapeHtml(lang.proficiency)}</span>
             </div>
           `).join('')}
         </div>
@@ -492,10 +503,10 @@ function generateContent(cvData: CVData, template: CVTemplate): string {
           <div class="experience-item">
             <div class="item-header">
               <div>
-                <div class="item-title">${cert.name}</div>
-                <div class="item-subtitle">${cert.issuer}</div>
+                <div class="item-title">${escapeHtml(cert.name)}</div>
+                <div class="item-subtitle">${escapeHtml(cert.issuer)}</div>
               </div>
-              <div class="item-date">${cert.date}</div>
+              <div class="item-date">${escapeHtml(cert.date)}</div>
             </div>
           </div>
         `).join('')}

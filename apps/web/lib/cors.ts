@@ -19,6 +19,9 @@ export function getCorsHeaders(request: NextRequest) {
   return {
     'Access-Control-Allow-Origin': allowOrigin,
     'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type, Authorization, x-api-key'
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization, x-api-key',
+    // Nilai Allow-Origin bergantung pada Origin permintaan, jadi cache
+    // tidak boleh memakai respons satu origin untuk origin lain.
+    'Vary': 'Origin'
   } as Record<string, string>;
 }
